@@ -1,0 +1,1803 @@
+<x-filament-widgets::widget>
+    <x-filament::section>
+        <x-slot name="heading">
+            <div class="flex items-center space-x-2">
+                <svg class="w-5 h-5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                </svg>
+                <span>Traffic Monitoring</span>
+                <span class="text-xs text-gray-500">(Real-time with History)</span>
+            </div>
+        </x-slot>
+        <x-slot name="description">
+            Real-time traffic monitoring dengan data history yang tersimpan hingga 30 hari
+        </x-slot>
+        
+        <!-- Main Content Container -->
+        <div id="traffic-monitor-content" class="space-y-6">
+            <!-- Controls Section -->
+            <div class="bg-gray-50 p-4 rounded-lg border">
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
+                    <div>
+                        <label for="tm-router-selector" class="block text-sm font-medium text-gray-700 mb-2">Router</label>
+                        <div class="flex space-x-2">
+                            <select id="tm-router-selector" class="flex-1 border border-gray-300 rounded-md px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent">
+                                <option value="">Select Router...</option>
+                                @foreach($this->getAvailableRouters() as $router)
+                                    <option value="{{ $router->id }}" data-hostname="{{ $router->hostname }}" data-host="{{ $router->host }}">
+                                        {{ $router->hostname }} ({{ $router->host }})
+                                    </option>
+                                @endforeach
+                            </select>
+                            <button id="tm-load-interfaces-btn" type="button" class="px-3 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-md text-sm font-medium transition-colors" title="Load Interfaces">
+                                📡 LOAD
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label for="tm-interface-selector" class="block text-sm font-medium text-gray-700 mb-2">Interface</label>
+                        <div class="flex space-x-2">
+                            <select id="tm-interface-selector" class="flex-1 border border-gray-300 rounded-md px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent">
+                                <option value="">Select Router First...</option>
+                            </select>
+                            <button id="tm-reload-interfaces-btn" type="button" class="px-3 py-2 bg-purple-500 hover:bg-purple-600 text-white rounded-md text-sm font-medium transition-colors" title="Reload Interfaces">
+                                🔄 RELOAD
+                            </button>
+                            </button>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-1">Click "🔄 RELOAD" to load interfaces for selected router.</p>
+                        <p class="text-xs text-red-600 font-bold mt-1">⚠️ TROUBLESHOOT: Click the RED 🚨 EMERGENCY LOAD button below if interfaces don't load automatically.</p>
+                    </div>
+                    
+                    <div>
+                        <label for="tm-time-range" class="block text-sm font-medium text-gray-700 mb-2">Time Range</label>
+                        <select id="tm-time-range" class="w-full border border-gray-300 rounded-md px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent">
+                            <option value="live">🔴 Live Traffic (Real-time)</option>
+                            <option value="1">Last 1 Hour (5-min detail)</option>
+                            <option value="6">Last 6 Hours (5-min detail)</option>
+                            <option value="24" selected>Last 1 Day (5-min detail)</option>
+                            <option value="72">Last 3 Days (15-min average)</option>
+                            <option value="168">Last 7 Days (hourly average)</option>
+                            <option value="720">Last 30 Days (daily average)</option>
+                        </select>
+                    </div>
+                    
+                    <div class="flex items-end">
+                        <button id="tm-load-graph-btn" class="w-full bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded transition-colors disabled:bg-gray-300" disabled>
+                            📊 Load Graph
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Status and Controls Row -->
+                <div class="flex justify-between items-center">
+                    <div id="tm-status" class="text-sm text-gray-600 flex-1 pr-4">
+                        Select router and interface to start monitoring
+                    </div>
+                    <div class="flex space-x-2">
+                                                <button id="tm-debug-force-load" type="button" class="bg-red-500 hover:bg-red-600 text-white text-xs px-2 py-1 rounded transition-colors" title="Force Load BMP-Tambun (Debug)">
+                            🔧 Force
+                        </button>
+                        <button id="tm-check-status" type="button" class="bg-orange-500 hover:bg-orange-600 text-white text-xs px-2 py-1 rounded transition-colors" title="Check Status (Debug)">
+                            🔍 Check
+                        </button>
+                        <button id="tm-test-router-change" type="button" class="bg-purple-500 hover:bg-purple-600 text-white text-xs px-2 py-1 rounded transition-colors" title="Test Router Change Event" onclick="alert('Test button works!'); testJavaScript();">
+                            🧪 Test
+                        </button>
+                        <button id="tm-simple-test" type="button" class="bg-red-600 hover:bg-red-700 text-white font-bold px-4 py-2 rounded-lg shadow-lg transition-colors text-sm" onclick="alert('BUTTON CLICKED! JavaScript is working!');">
+                            🚨 CLICK ME - JS TEST
+                        </button>
+                        <button id="tm-refresh-btn" class="bg-blue-500 hover:bg-blue-700 text-white text-sm px-3 py-1 rounded transition-colors disabled:bg-gray-300" disabled>
+                            🔄 Refresh Now
+                        </button>
+                        <button id="tm-auto-refresh-btn" class="bg-yellow-500 hover:bg-yellow-700 text-white text-sm px-3 py-1 rounded transition-colors" data-auto="false">
+                            ⏱️ Live Mode (OFF)
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Graph Container -->
+            <div id="tm-graph-container" class="hidden">
+                <div class="bg-white border border-gray-200 rounded-lg p-6">
+                    <div class="flex justify-between items-center mb-6">
+                        <h4 class="text-lg font-semibold text-gray-800">Traffic Graph</h4>
+                        <div class="text-sm text-gray-500" id="tm-graph-title">
+                            Select interface to view traffic
+                        </div>
+                    </div>
+                    <div class="w-full" style="height: 400px; position: relative;">
+                        <canvas id="traffic-chart" style="display: block; width: 100%; height: 100%;"></canvas>
+                    </div>
+                    <!-- Custom Legend -->
+                    <div class="flex justify-center items-center mt-4 pt-3 border-t border-gray-100">
+                        <div class="flex items-center space-x-6 text-sm">
+                            <div class="flex items-center">
+                                <div class="w-4 h-0.5 bg-blue-500 mr-2"></div>
+                                <span class="text-gray-600">RX (Download)</span>
+                            </div>
+                            <div class="flex items-center">
+                                <div class="w-4 h-0.5 bg-green-500 mr-2"></div>
+                                <span class="text-gray-600">TX (Upload)</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Current Stats - Moved below graph -->
+            <div id="tm-current-stats" class="hidden">
+                <div class="bg-white border border-gray-200 rounded-lg p-4 mt-4">
+                    <div class="flex justify-between items-center mb-4">
+                        <h4 class="text-lg font-semibold text-gray-800">Current Traffic Statistics</h4>
+                        <span id="tm-data-type" class="text-xs text-gray-500"></span>
+                    </div>
+                    <!-- Vertical layout instead of horizontal grid -->
+                    <div class="space-y-3">
+                        <!-- RX Section -->
+                        <div class="flex items-center justify-between bg-blue-50 p-3 rounded-lg">
+                            <div>
+                                <div class="text-sm text-blue-600 font-medium">RX (Download)</div>
+                                <div id="tm-rx-rate" class="text-lg font-bold text-blue-800">-- Kbps</div>
+                                <div id="tm-rx-total" class="text-xs text-blue-600">Total: -- MB</div>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-sm text-blue-600 font-medium">RX Packets</div>
+                                <div id="tm-rx-packets" class="text-lg font-bold text-blue-800">--</div>
+                            </div>
+                        </div>
+                        <!-- TX Section -->
+                        <div class="flex items-center justify-between bg-green-50 p-3 rounded-lg">
+                            <div>
+                                <div class="text-sm text-green-600 font-medium">TX (Upload)</div>
+                                <div id="tm-tx-rate" class="text-lg font-bold text-green-800">-- Kbps</div>
+                                <div id="tm-tx-total" class="text-xs text-green-600">Total: -- MB</div>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-sm text-green-600 font-medium">TX Packets</div>
+                                <div id="tm-tx-packets" class="text-lg font-bold text-green-800">--</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Placeholder -->
+            <div id="tm-placeholder" class="text-center py-16 border-2 border-dashed border-gray-300 rounded-lg">
+                <svg class="mx-auto h-16 w-16 text-gray-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                </svg>
+                <p class="text-lg text-gray-600 mb-2">Traffic graph will appear here</p>
+                <p class="text-sm text-gray-500">Select router and interface to start monitoring</p>
+            </div>
+            
+            <!-- Loading State -->
+            <div id="tm-loading" class="hidden text-center py-8">
+                <div class="inline-flex items-center space-x-2">
+                    <svg class="animate-spin h-5 w-5 text-blue-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    <span class="text-gray-600">Loading traffic data...</span>
+                </div>
+            </div>
+        </div>
+    </x-filament::section>
+
+    <!-- JavaScript and CSS moved to bottom -->
+    @push('scripts')
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js"></script>
+    <script>
+    try {
+        console.log('🚀 SCRIPT LOADING START - ' + new Date().toISOString());
+        
+        // TEST BASIC JAVASCRIPT
+        window.BASIC_TEST = function() {
+            alert('✅ BASIC JAVASCRIPT IS WORKING!');
+        };
+        
+        // EMERGENCY FUNCTION - Very Simple
+        window.EMERGENCY_LOAD = function() {
+            alert('🚨 EMERGENCY_LOAD function called!');
+            console.log('🚨 EMERGENCY_LOAD function called!');
+            
+            try {
+                const router = document.getElementById('tm-router-selector');
+                const interfaces = document.getElementById('tm-interface-selector');
+                
+                if (!router) {
+                    alert('❌ Router selector not found!');
+                    return;
+                }
+                
+                if (!interfaces) {
+                    alert('❌ Interface selector not found!');
+                    return;
+                }
+                
+                if (!router.value) {
+                    alert('❌ No router selected! Please select a router first.');
+                    return;
+                }
+                
+                alert('✅ Elements found! Router ID: ' + router.value);
+                
+                // Simple fetch test
+                fetch('/api/traffic/routers/' + router.value + '/interfaces')
+                    .then(response => {
+                        alert('📡 API Response status: ' + response.status);
+                        return response.json();
+                    })
+                    .then(data => {
+                        alert('✅ API SUCCESS! Found ' + (data.interfaces ? data.interfaces.length : 0) + ' interfaces');
+                        
+                        if (data.interfaces && data.interfaces.length > 0) {
+                            interfaces.innerHTML = '<option value="">Select Interface...</option>';
+                            data.interfaces.forEach(iface => {
+                                const option = document.createElement('option');
+                                option.value = iface.name;
+                                option.textContent = iface.display_name || iface.name;
+                                interfaces.appendChild(option);
+                            });
+                            alert('🎉 INTERFACES LOADED SUCCESSFULLY!');
+                        }
+                    })
+                    .catch(error => {
+                        alert('❌ API ERROR: ' + error.message);
+                    });
+                    
+            } catch (error) {
+                alert('❌ JAVASCRIPT ERROR: ' + error.message);
+            }
+        };
+        
+        console.log('✅ SCRIPT LOADED SUCCESSFULLY');
+        console.log('Available functions: BASIC_TEST(), EMERGENCY_LOAD()');
+        console.log('');
+        console.log('🆘 MANUAL COMMANDS:');
+        console.log('1. Test JavaScript: alert("JS Works!")');
+        console.log('2. Test elements: console.log(document.getElementById("tm-interface-selector"))');
+        console.log('3. Force load: EMERGENCY_LOAD()');
+        console.log('4. Manual populate: populateTestInterfaces()');
+        console.log('');
+        
+        // Add manual populate function for testing
+        window.populateTestInterfaces = function() {
+            const interfaceSelector = document.getElementById('tm-interface-selector');
+            if (!interfaceSelector) {
+                alert('❌ Interface selector not found!');
+                return;
+            }
+            
+            interfaceSelector.innerHTML = '<option value="">Select Interface...</option>';
+            
+            // Add test interfaces
+            const testInterfaces = [
+                'ether1-WAN fat 11D',
+                'ether2-WAN Biznet', 
+                'ether3-LAN blkp sph'
+            ];
+            
+            testInterfaces.forEach(iface => {
+                const option = document.createElement('option');
+                option.value = iface;
+                option.textContent = '🟢 ' + iface;
+                interfaceSelector.appendChild(option);
+            });
+            
+            alert('✅ Test interfaces populated!');
+        };
+        
+        // Add comprehensive debug function
+        window.debugTrafficMonitor = function() {
+            console.log('🔍 DEBUGGING TRAFFIC MONITOR:');
+            console.log('');
+            
+            // Check elements
+            const router = document.getElementById('tm-router-selector');
+            const interfaces = document.getElementById('tm-interface-selector');
+            
+            console.log('1. Router selector:', router);
+            console.log('   - Exists:', !!router);
+            console.log('   - Value:', router?.value);
+            console.log('   - Options count:', router?.options?.length);
+            
+            console.log('2. Interface selector:', interfaces);
+            console.log('   - Exists:', !!interfaces);
+            console.log('   - Options count:', interfaces?.options?.length);
+            console.log('   - Current options:', Array.from(interfaces?.options || []).map(o => o.textContent));
+            
+            // Check functions
+            console.log('3. Available functions:');
+            console.log('   - EMERGENCY_LOAD:', typeof EMERGENCY_LOAD);
+            console.log('   - populateTestInterfaces:', typeof populateTestInterfaces);
+            
+            // Test API
+            if (router?.value) {
+                console.log('4. Testing API for router ID:', router.value);
+                fetch(`/api/traffic/routers/${router.value}/interfaces`)
+                    .then(r => r.json())
+                    .then(data => {
+                        console.log('   - API Response:', data);
+                        console.log('   - Interface count:', data.interfaces?.length);
+                    })
+                    .catch(e => console.log('   - API Error:', e));
+            } else {
+                console.log('4. No router selected for API test');
+            }
+            
+            return 'Debug info logged to console';
+        };
+        
+        // Add force populate function with real API data
+        window.forcePopulateFromAPI = async function() {
+            const router = document.getElementById('tm-router-selector');
+            const interfaces = document.getElementById('tm-interface-selector');
+            
+            if (!router?.value) {
+                alert('❌ Please select a router first!');
+                return;
+            }
+            
+            try {
+                console.log('🚀 Fetching interfaces for router ID:', router.value);
+                const response = await fetch(`/api/traffic/routers/${router.value}/interfaces`);
+                const data = await response.json();
+                
+                console.log('📡 API Response:', data);
+                
+                if (!data.interfaces || data.interfaces.length === 0) {
+                    alert('❌ No interfaces found in API response');
+                    return;
+                }
+                
+                // Clear and populate
+                interfaces.innerHTML = '<option value="">Select Interface...</option>';
+                
+                data.interfaces.forEach((iface, index) => {
+                    const option = document.createElement('option');
+                    option.value = iface.name;
+                    option.textContent = iface.display_name || iface.name;
+                    interfaces.appendChild(option);
+                    console.log(`  ${index + 1}. Added: ${iface.name}`);
+                });
+                
+                alert(`✅ SUCCESS! Populated ${data.interfaces.length} interfaces`);
+                console.log('✅ Force populate completed successfully');
+                
+            } catch (error) {
+                console.error('❌ Force populate error:', error);
+                alert(`❌ Error: ${error.message}`);
+            }
+        };
+        
+        // Cache buster
+        console.log('Traffic Monitor Widget v4.0 - ' + new Date().toISOString());
+        console.log('🚀 STARTING TRAFFIC MONITOR INITIALIZATION...');
+        console.log('');
+        console.log('🆘 MANUAL TROUBLESHOOTING:');
+        console.log('1. Select a router first');
+        console.log('2. Click the RED 🚨 EMERGENCY LOAD button');
+        console.log('3. Or run: EMERGENCY_LOAD() in this console');
+        console.log('');
+        
+        // ADD SIMPLE AUTO-POPULATE TRIGGER
+        window.SIMPLE_AUTO_POPULATE = function() {
+            console.log('🔄 SIMPLE_AUTO_POPULATE called');
+            const routerSelector = document.getElementById('tm-router-selector');
+            const interfaceSelector = document.getElementById('tm-interface-selector');
+            
+            console.log('Router selector:', routerSelector);
+            console.log('Interface selector:', interfaceSelector);
+            
+            if (!routerSelector) {
+                console.log('❌ Router selector not found');
+                return;
+            }
+            
+            if (!interfaceSelector) {
+                console.log('❌ Interface selector not found');
+                return;
+            }
+            
+            if (routerSelector.value) {
+                console.log('✅ Router is selected:', routerSelector.value);
+                console.log('🚀 Triggering EMERGENCY_LOAD...');
+                
+                // Check if interfaces already loaded
+                if (interfaceSelector.options.length > 1) {
+                    console.log('ℹ️ Interfaces already loaded, skipping auto-populate');
+                    return;
+                }
+                
+                // Trigger emergency load
+                if (typeof EMERGENCY_LOAD === 'function') {
+                    EMERGENCY_LOAD();
+                } else {
+                    console.log('❌ EMERGENCY_LOAD function not available');
+                }
+            } else {
+                console.log('❌ No router selected');
+            }
+        };
+        
+        // Trigger auto-populate after multiple delays for reliability
+        setTimeout(() => {
+            console.log('⏰ Auto-check #1 (1 second)...');
+            SIMPLE_AUTO_POPULATE();
+        }, 1000);
+        
+        setTimeout(() => {
+            console.log('⏰ Auto-check #2 (3 seconds)...');
+            SIMPLE_AUTO_POPULATE();
+        }, 3000);
+        
+        setTimeout(() => {
+            console.log('⏰ Auto-check #3 (5 seconds)...');
+            SIMPLE_AUTO_POPULATE();
+        }, 5000);
+    console.log('');
+    console.log('🆘 MANUAL TROUBLESHOOTING:');
+    console.log('1. Select a router first');
+    console.log('2. Click the RED 🚨 EMERGENCY LOAD button');
+    console.log('3. Or run: EMERGENCY_LOAD() in this console');
+    console.log('');
+    
+    let currentRouter = null;
+    let currentInterface = null;
+    let trafficChart = null;
+    let autoRefreshInterval = null;
+    let liveUpdateInterval = null;
+    let isAutoRefresh = false;
+    let isLiveMode = false;
+    let liveDataBuffer = [];
+    let maxLiveDataPoints = 60; // Keep last 60 seconds of data
+    let tmInitializationDone = false;
+    let tmInitRetryTimers = [];
+    let tmAutoCheckIntervalId = null;
+    let tmBeforeUnloadBound = false;
+    let tmInitScheduleId = null;
+    
+    // EMERGENCY SIMPLE FUNCTION
+    window.EMERGENCY_LOAD = async function() {
+        try {
+            console.log('🚨 EMERGENCY LOAD started');
+            
+            const routerSelector = document.getElementById('tm-router-selector');
+            const interfaceSelector = document.getElementById('tm-interface-selector');
+            
+            if (!routerSelector || !routerSelector.value) {
+                alert('❌ Please select a router first!');
+                return;
+            }
+            
+            if (!interfaceSelector) {
+                alert('❌ Interface selector not found!');
+                return;
+            }
+            
+            const routerId = routerSelector.value;
+            const routerName = routerSelector.options[routerSelector.selectedIndex].textContent;
+            
+            console.log(`Loading interfaces for router: ${routerName} (ID: ${routerId})`);
+            
+            interfaceSelector.innerHTML = '<option value="">🔄 EMERGENCY LOADING...</option>';
+            
+            const url = `/api/traffic/routers/${routerId}/interfaces?emergency=1&t=${Date.now()}`;
+            console.log(`Fetching: ${url}`);
+            
+            const response = await fetch(url);
+            console.log('Response status:', response.status);
+            
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+            }
+            
+            const data = await response.json();
+            console.log('API Response:', data);
+            
+            const interfaces = data.interfaces || [];
+            console.log(`Found ${interfaces.length} interfaces`);
+            
+            if (interfaces.length === 0) {
+                interfaceSelector.innerHTML = '<option value="">❌ No interfaces found</option>';
+                alert(`❌ No interfaces found for ${routerName}`);
+                return;
+            }
+            
+            // Clear and populate
+            interfaceSelector.innerHTML = '<option value="">Select Interface...</option>';
+            
+            interfaces.forEach(iface => {
+                const option = document.createElement('option');
+                option.value = iface.name;
+                option.textContent = iface.display_name || iface.name;
+                interfaceSelector.appendChild(option);
+            });
+            
+            alert(`✅ SUCCESS! Loaded ${interfaces.length} interfaces for ${routerName}`);
+            console.log('✅ EMERGENCY LOAD completed successfully');
+            
+        } catch (error) {
+            console.error('❌ EMERGENCY LOAD failed:', error);
+            alert(`❌ EMERGENCY LOAD failed: ${error.message}`);
+            
+            const interfaceSelector = document.getElementById('tm-interface-selector');
+            if (interfaceSelector) {
+                interfaceSelector.innerHTML = `<option value="">❌ Error: ${error.message}</option>`;
+            }
+        }
+    };
+    
+    // UNIVERSAL AUTO-LOAD FUNCTION - Works for ALL routers
+    window.autoLoadInterfaces = async function(routerId, routerHostname) {
+        alert(`autoLoadInterfaces called for ${routerHostname} (ID: ${routerId})`);
+        console.log(`🔄 AUTO-LOADING interfaces for ${routerHostname} (ID: ${routerId})`);
+        
+        try {
+            const interfaceSelector = document.getElementById('tm-interface-selector');
+            if (!interfaceSelector) {
+                console.error('❌ Interface selector not found!');
+                alert('ERROR: Interface selector not found!');
+                return;
+            }
+            
+            // Set loading state
+            interfaceSelector.innerHTML = '<option value="">🔄 Loading interfaces...</option>';
+            
+            // Update current router
+            currentRouter = {
+                id: routerId,
+                hostname: routerHostname,
+                host: 'auto-detected'
+            };
+            
+            // Fetch interfaces
+            alert(`About to fetch: /api/traffic/routers/${routerId}/interfaces`);
+            const response = await fetch(`/api/traffic/routers/${routerId}/interfaces?t=${Date.now()}`);
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+            }
+            
+            const data = await response.json();
+            const interfaces = data.interfaces || [];
+            
+            alert(`SUCCESS: Loaded ${interfaces.length} interfaces for ${routerHostname}`);
+            console.log(`✅ Loaded ${interfaces.length} interfaces for ${routerHostname}`);
+            
+            // Populate interface selector
+            interfaceSelector.innerHTML = '<option value="">Select Interface...</option>';
+            interfaces.forEach((iface, index) => {
+                const option = document.createElement('option');
+                option.value = iface.name;
+                option.textContent = iface.display_name || iface.name;
+                interfaceSelector.appendChild(option);
+                
+                if (index < 3) { // Log first 3 interfaces
+                    console.log(`  📡 ${iface.name} - ${iface.display_name}`);
+                }
+            });
+            
+            if (interfaces.length > 3) {
+                console.log(`  📡 ... and ${interfaces.length - 3} more interfaces`);
+            }
+            
+            updateStatus(`✅ Loaded ${interfaces.length} interfaces for ${routerHostname}. Select one to start monitoring.`);
+            
+        } catch (error) {
+            alert(`ERROR loading interfaces: ${error.message}`);
+            console.error(`❌ Error loading interfaces for ${routerHostname}:`, error);
+            
+            const interfaceSelector = document.getElementById('tm-interface-selector');
+            if (interfaceSelector) {
+                interfaceSelector.innerHTML = `<option value="">❌ Error: ${error.message}</option>`;
+            }
+            
+            updateStatus(`❌ Error loading interfaces: ${error.message}`);
+        }
+    };
+    
+    // Global debug functions
+    window.tmDebug = {
+        testRouter: function(routerId) {
+            console.log(`🧪 TESTING router ID: ${routerId}`);
+            const routerSelector = document.getElementById('tm-router-selector');
+            if (routerSelector) {
+                routerSelector.value = routerId;
+                handleRouterSelection(routerSelector);
+            }
+        },
+        testBGP: function() { this.testRouter(7); }, // BGP-UtamaSpringhill
+        testBMP: function() { this.testRouter(6); }, // BMP-Tambun
+        testLT11A: function() { this.testRouter(4); }, // BGP-Springhill-LT11A
+        testLT11D: function() { this.testRouter(5); }, // BGP-Springhill-LT11D
+        state: function() {
+            const routerSelector = document.getElementById('tm-router-selector');
+            const interfaceSelector = document.getElementById('tm-interface-selector');
+            return {
+                routerValue: routerSelector?.value,
+                routerText: routerSelector?.options[routerSelector.selectedIndex]?.textContent,
+                interfaceCount: interfaceSelector?.options.length,
+                interfaceOptions: Array.from(interfaceSelector?.options || []).map(o => o.textContent),
+                currentRouter,
+                currentInterface
+            };
+        },
+        loadAny: function() {
+            console.log('🧪 Force loading interfaces for current router');
+            manualLoadInterfaces();
+        }
+    };
+    
+    // SIMPLE UNIVERSAL FUNCTIONS FOR ALL ROUTERS
+    window.handleRouterSelection = function(selectElement) {
+        alert('handleRouterSelection called! Value: ' + selectElement.value);
+        console.log('🎯 ROUTER SELECTED:', selectElement.value);
+        
+        if (!selectElement.value) {
+            console.log('❌ Empty selection, clearing interfaces');
+            currentRouter = null;
+            currentInterface = null;
+            
+            const interfaceSelector = document.getElementById('tm-interface-selector');
+            if (interfaceSelector) {
+                interfaceSelector.innerHTML = '<option value="">Select Router First...</option>';
+            }
+            updateStatus('Select router and interface to start monitoring');
+            return;
+        }
+        
+        // Get router info
+        const selectedOption = selectElement.options[selectElement.selectedIndex];
+        const routerId = selectElement.value;
+        const routerHostname = selectedOption.dataset.hostname || selectedOption.textContent.split(' (')[0];
+        
+        console.log(`✅ ROUTER: ${routerHostname} (ID: ${routerId})`);
+        alert(`About to load interfaces for: ${routerHostname}`);
+        
+        // Auto-load interfaces for ANY router
+        autoLoadInterfaces(routerId, routerHostname);
+    };
+    
+    window.manualLoadInterfaces = function() {
+        console.log('� MANUAL LOAD clicked');
+        const routerSelector = document.getElementById('tm-router-selector');
+        
+        if (!routerSelector?.value) {
+            alert('⚠️ Please select a router first!');
+            return;
+        }
+        
+        const selectedOption = routerSelector.options[routerSelector.selectedIndex];
+        const routerId = routerSelector.value;
+        const routerHostname = selectedOption.dataset.hostname || selectedOption.textContent.split(' (')[0];
+        
+        console.log(`📡 Manual loading for ${routerHostname} (ID: ${routerId})`);
+        autoLoadInterfaces(routerId, routerHostname);
+    };
+    
+    window.reloadInterfaces = function() {
+        console.log('🔄 RELOAD clicked');
+        manualLoadInterfaces(); // Same logic as manual load
+    };
+    
+    window.testJavaScript = function() {
+        alert('JavaScript Test Results:\n' +
+              '- JavaScript is working: YES\n' +
+              '- Router selector found: ' + (document.getElementById('tm-router-selector') ? 'YES' : 'NO') + '\n' +
+              '- Interface selector found: ' + (document.getElementById('tm-interface-selector') ? 'YES' : 'NO') + '\n' +
+              '- autoLoadInterfaces function: ' + (typeof autoLoadInterfaces === 'function' ? 'YES' : 'NO'));
+    };
+    
+    function initTrafficMonitorWidget(trigger = 'manual') {
+        console.log(`🚀 Initializing Traffic Monitor widget (trigger: ${trigger})`);
+        
+        if (typeof Chart === 'undefined') {
+            console.error('Chart.js not loaded!');
+        } else if (!tmInitializationDone) {
+            console.log('Chart.js loaded successfully, version:', Chart.version);
+        }
+        
+        // Always refresh event listeners
+        setupAllEventListeners();
+        
+        // Clear any previously scheduled retries before adding new ones
+        tmInitRetryTimers.forEach(timeoutId => clearTimeout(timeoutId));
+        tmInitRetryTimers = [500, 1000, 2000, 3000].map(delay =>
+            setTimeout(() => setupAllEventListeners(), delay)
+        );
+        
+        // Recreate the auto-check interval
+        if (tmAutoCheckIntervalId) {
+            clearInterval(tmAutoCheckIntervalId);
+        }
+        tmAutoCheckIntervalId = setInterval(() => {
+            const routerSelector = document.getElementById('tm-router-selector');
+            const interfaceSelector = document.getElementById('tm-interface-selector');
+            
+            if (routerSelector && interfaceSelector && routerSelector.value) {
+                const interfaceText = interfaceSelector.options[0]?.textContent || '';
+                
+                if (interfaceSelector.options.length <= 1 &&
+                    (interfaceText.includes('Select Router First') || interfaceText === '')) {
+                    
+                    console.log('⏰ AUTO-CHECK: Router selected but no interfaces, force loading...');
+                    forceLoadInterfaces();
+                }
+            }
+        }, 5000);
+        
+        if (!tmBeforeUnloadBound) {
+            window.addEventListener('beforeunload', function() {
+                disableLiveMode();
+                if (autoRefreshInterval) {
+                    clearInterval(autoRefreshInterval);
+                }
+            });
+            tmBeforeUnloadBound = true;
+        }
+        
+        checkAndLoadRouterInterfaces();
+        
+        const routerSelector = document.getElementById('tm-router-selector');
+        if (routerSelector?.value) {
+            console.log('⚡ Router already selected, auto-loading interfaces...');
+            forceLoadInterfaces();
+        }
+        
+        tmInitializationDone = true;
+    }
+
+    function scheduleTrafficMonitorInit(trigger = 'manual') {
+        if (tmInitScheduleId) {
+            clearTimeout(tmInitScheduleId);
+        }
+        
+        tmInitScheduleId = setTimeout(() => {
+            tmInitScheduleId = null;
+            initTrafficMonitorWidget(trigger);
+        }, 0);
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', () => scheduleTrafficMonitorInit('dom-content-loaded'), { once: true });
+    } else {
+        scheduleTrafficMonitorInit('dom-ready');
+    }
+
+    document.addEventListener('livewire:load', () => scheduleTrafficMonitorInit('livewire:load'));
+    document.addEventListener('livewire:navigated', () => scheduleTrafficMonitorInit('livewire:navigated'));
+
+    function setupAllEventListeners() {
+        console.log('🔧 Setting up ALL event listeners...');
+        
+        const routerSelector = document.getElementById('tm-router-selector');
+        const loadBtn = document.getElementById('tm-load-interfaces-btn');
+        const reloadBtn = document.getElementById('tm-reload-interfaces-btn');
+        
+        if (routerSelector) {
+            // Remove any existing listeners
+            routerSelector.removeEventListener('change', handleRouterChange);
+            // Add new listener
+            routerSelector.addEventListener('change', handleRouterChange);
+            console.log('✅ Router selector event listener attached');
+        }
+        
+        if (loadBtn) {
+            loadBtn.removeEventListener('click', forceLoadInterfaces);
+            loadBtn.addEventListener('click', forceLoadInterfaces);
+            console.log('✅ Load button event listener attached');
+        }
+        
+        if (reloadBtn) {
+            reloadBtn.removeEventListener('click', forceLoadInterfaces);
+            reloadBtn.addEventListener('click', forceLoadInterfaces);
+            console.log('✅ Reload button event listener attached');
+        }
+    }
+    
+    function forceLoadInterfaces() {
+        console.log('🚀 forceLoadInterfaces called');
+        
+        const routerSelector = document.getElementById('tm-router-selector');
+        if (!routerSelector || !routerSelector.value) {
+            console.log('❌ No router selected');
+            return;
+        }
+        
+        const selectedOption = routerSelector.options[routerSelector.selectedIndex];
+        const routerId = routerSelector.value;
+        const routerHostname = selectedOption.dataset.hostname || selectedOption.textContent.split(' (')[0];
+        
+        console.log(`📡 Loading interfaces for ${routerHostname} (ID: ${routerId})`);
+        
+        // Call the universal load function
+        loadInterfacesForRouter(routerId, routerHostname);
+    }
+    
+    async function loadInterfacesForRouter(routerId, routerHostname) {
+        console.log(`🔄 loadInterfacesForRouter: ${routerHostname} (ID: ${routerId})`);
+        
+        const interfaceSelector = document.getElementById('tm-interface-selector');
+        if (!interfaceSelector) {
+            console.error('❌ Interface selector not found!');
+            return;
+        }
+        
+        try {
+            // Set loading state
+            interfaceSelector.innerHTML = '<option value="">🔄 Loading...</option>';
+            updateStatus(`Loading interfaces for ${routerHostname}...`);
+            
+            // Update current router
+            currentRouter = {
+                id: routerId,
+                hostname: routerHostname,
+                host: 'auto-detected'
+            };
+            
+            // Fetch interfaces
+            console.log(`📡 Fetching: /api/traffic/routers/${routerId}/interfaces`);
+            const response = await fetch(`/api/traffic/routers/${routerId}/interfaces?t=${Date.now()}`);
+            
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+            }
+            
+            const data = await response.json();
+            const interfaces = data.interfaces || [];
+            
+            console.log(`✅ SUCCESS: Loaded ${interfaces.length} interfaces for ${routerHostname}`);
+            
+            // Clear and populate interface selector
+            interfaceSelector.innerHTML = '<option value="">Select Interface...</option>';
+            
+            interfaces.forEach((iface, index) => {
+                const option = document.createElement('option');
+                option.value = iface.name;
+                option.textContent = iface.display_name || iface.name;
+                interfaceSelector.appendChild(option);
+                
+                if (index < 5) {
+                    console.log(`  📡 ${iface.name}`);
+                }
+            });
+            
+            if (interfaces.length > 5) {
+                console.log(`  📡 ... and ${interfaces.length - 5} more interfaces`);
+            }
+            
+            updateStatus(`✅ Loaded ${interfaces.length} interfaces for ${routerHostname}. Select one to monitor.`);
+            
+        } catch (error) {
+            console.error(`❌ Error loading interfaces for ${routerHostname}:`, error);
+            interfaceSelector.innerHTML = `<option value="">❌ Error: ${error.message}</option>`;
+            updateStatus(`❌ Error loading interfaces: ${error.message}`);
+        }
+    }
+
+    function checkAndLoadRouterInterfaces() {
+        console.log('Checking router selection...');
+        const routerSelector = document.getElementById('tm-router-selector');
+        const interfaceSelector = document.getElementById('tm-interface-selector');
+        
+        if (!routerSelector) {
+            console.error('Router selector not found in checkAndLoadRouterInterfaces');
+            return;
+        }
+        
+        console.log('Router selector found, current value:', routerSelector.value);
+        console.log('Interface selector found, current value:', interfaceSelector?.value);
+        
+        // Force set router and interface if they have values but variables aren't set
+        if (routerSelector.value && !currentRouter) {
+            const selectedOption = routerSelector.options[routerSelector.selectedIndex];
+            currentRouter = {
+                id: selectedOption.value,
+                hostname: selectedOption.dataset.hostname,
+                host: selectedOption.dataset.host
+            };
+            console.log('Force set currentRouter:', currentRouter);
+        }
+        
+        if (interfaceSelector && interfaceSelector.value && !currentInterface) {
+            currentInterface = interfaceSelector.value;
+            console.log('Force set currentInterface:', currentInterface);
+        }
+        
+        // Update button status
+        updateLoadButton();
+        
+        // Update status message
+        if (currentRouter && currentInterface) {
+            updateStatus(`Ready: ${currentRouter.hostname} - ${currentInterface}. Click "Load Graph" to start.`);
+        } else if (currentRouter) {
+            updateStatus(`Router selected: ${currentRouter.hostname}. Select an interface.`);
+        } else {
+            updateStatus('Select router and interface to start monitoring');
+        }
+        
+        console.log('Current state:', { currentRouter, currentInterface });
+    }
+    
+    function setupRouterSelectorEvent(routerSelector) {
+        console.log('Setting up router selector event listener');
+        
+        // Check if listener already attached
+        if (routerSelector.hasAttribute('tm-listener-attached')) {
+            console.log('Event listener already attached, skipping...');
+            return;
+        }
+        
+        // Clear existing event listeners first
+        routerSelector.removeEventListener('change', handleRouterChange);
+        
+        // Add the event listener
+        routerSelector.addEventListener('change', handleRouterChange);
+        
+        // Mark as attached
+        routerSelector.setAttribute('tm-listener-attached', 'true');
+        
+        console.log('✅ Router selector event listener setup complete');
+    }
+    
+    function handleRouterChange(event) {
+        console.log('🔄 Router change event triggered!');
+        console.log('Selected value:', event.target.value);
+        console.log('Selected index:', event.target.selectedIndex);
+        
+        const selectedOption = event.target.options[event.target.selectedIndex];
+        console.log('Selected option:', selectedOption);
+        
+        if (selectedOption.value) {
+            console.log('📡 Valid router selected, updating currentRouter...');
+            currentRouter = {
+                id: selectedOption.value,
+                hostname: selectedOption.dataset.hostname || selectedOption.textContent,
+                host: selectedOption.dataset.host || 'unknown'
+            };
+            
+            console.log('✅ Current router set to:', currentRouter);
+            
+            // Clear current interface since router changed
+            currentInterface = null;
+            
+            // Update status immediately
+            updateStatus(`Selected router: ${currentRouter.hostname}. Loading interfaces...`);
+            
+            // Auto load interfaces when router changes
+            console.log('🚀 Auto-loading interfaces for new router...');
+            loadInterfaces().then(() => {
+                console.log('✅ Interface loading completed for router change');
+            }).catch(error => {
+                console.error('❌ Error loading interfaces:', error);
+                updateStatus(`Error loading interfaces: ${error.message}`);
+            });
+            
+        } else {
+            console.log('❌ Empty router selection, clearing state...');
+            currentRouter = null;
+            currentInterface = null;
+            
+            // Stop any live data collection
+            disableLiveMode();
+            
+            const interfaceSelector = document.getElementById('tm-interface-selector');
+            if (interfaceSelector) {
+                interfaceSelector.innerHTML = '<option value="">Select Router First...</option>';
+            }
+            
+            updateLoadButton();
+            updateStatus('Select router and interface to start monitoring');
+            hideGraphAndStats();
+        }
+    }
+
+    function setupEventListeners() {
+        console.log('Setting up event listeners...');
+        const routerSelector = document.getElementById('tm-router-selector');
+        const interfaceSelector = document.getElementById('tm-interface-selector');
+        const loadGraphBtn = document.getElementById('tm-load-graph-btn');
+        const refreshBtn = document.getElementById('tm-refresh-btn');
+        const autoRefreshBtn = document.getElementById('tm-auto-refresh-btn');
+        
+        console.log('Elements found:', {
+            routerSelector: !!routerSelector,
+            interfaceSelector: !!interfaceSelector,
+            loadGraphBtn: !!loadGraphBtn,
+            refreshBtn: !!refreshBtn,
+            autoRefreshBtn: !!autoRefreshBtn
+        });
+        
+        // Add check status button listener
+        const checkStatusBtn = document.getElementById('tm-check-status');
+        if (checkStatusBtn) {
+            checkStatusBtn.addEventListener('click', function() {
+                console.log('Check status button clicked');
+                checkAndLoadRouterInterfaces();
+                
+                // Force trigger load button update
+                updateLoadButton();
+                
+                alert(`Debug Info:
+Router: ${currentRouter ? currentRouter.hostname : 'NOT SET'}
+Interface: ${currentInterface ? currentInterface : 'NOT SET'}
+Load Button Enabled: ${currentRouter && currentInterface ? 'YES' : 'NO'}`);
+            });
+        }
+        
+        // Add test router change button listener
+        const testRouterChangeBtn = document.getElementById('tm-test-router-change');
+        if (testRouterChangeBtn) {
+            testRouterChangeBtn.addEventListener('click', function() {
+                console.log('🧪 TEST: Router change button clicked');
+                
+                const routerSelector = document.getElementById('tm-router-selector');
+                if (!routerSelector) {
+                    alert('Router selector not found!');
+                    return;
+                }
+                
+                console.log('🧪 Current router selector value:', routerSelector.value);
+                console.log('🧪 Available options:', Array.from(routerSelector.options).map(o => `${o.value}: ${o.textContent}`));
+                
+                // Set to BGP-UtamaSpringhill (ID: 7) first
+                console.log('🧪 Setting router to BGP-UtamaSpringhill (ID: 7)...');
+                routerSelector.value = '7';
+                
+                // Force trigger change event
+                console.log('🧪 Manually triggering change event...');
+                const changeEvent = new Event('change', { bubbles: true, cancelable: true });
+                routerSelector.dispatchEvent(changeEvent);
+                
+                console.log('🧪 Change event dispatched');
+                
+                // Also try direct function call
+                setTimeout(() => {
+                    console.log('🧪 Also trying direct handleRouterChange call...');
+                    handleRouterChange({ target: routerSelector });
+                }, 1000);
+            });
+        }
+        
+        // Add debug force load button listener
+        const debugForceLoadBtn = document.getElementById('tm-debug-force-load');
+        if (debugForceLoadBtn) {
+            debugForceLoadBtn.addEventListener('click', function() {
+                console.log('DEBUG: Force load button clicked');
+                
+                // Force load interfaces for router ID 6 (BMP-Tambun)
+                currentRouter = {
+                    id: 6,
+                    hostname: 'BMP-Tambun',
+                    host: '192.168.18.101'
+                };
+                
+                console.log('DEBUG: Forcing interface load for router:', currentRouter);
+                
+                // Update router selector to match
+                const routerSelector = document.getElementById('tm-router-selector');
+                if (routerSelector) {
+                    routerSelector.value = '6';
+                }
+                
+                // Force load interfaces
+                loadInterfaces();
+            });
+        }
+        
+        // Add load interfaces button listener
+        const loadInterfacesBtn = document.getElementById('tm-load-interfaces-btn');
+        if (loadInterfacesBtn) {
+            loadInterfacesBtn.addEventListener('click', function() {
+                console.log('Load interfaces button clicked');
+                const routerSelector = document.getElementById('tm-router-selector');
+                
+                if (!routerSelector || !routerSelector.value) {
+                    alert('Please select a router first!');
+                    return;
+                }
+                
+                const selectedOption = routerSelector.options[routerSelector.selectedIndex];
+                currentRouter = {
+                    id: selectedOption.value,
+                    hostname: selectedOption.dataset.hostname,
+                    host: selectedOption.dataset.host
+                };
+                
+                console.log('Loading interfaces for manually selected router:', currentRouter);
+                loadInterfaces();
+            });
+        }
+        
+        // Add reload interfaces button listener
+        const reloadInterfacesBtn = document.getElementById('tm-reload-interfaces-btn');
+        if (reloadInterfacesBtn) {
+            reloadInterfacesBtn.addEventListener('click', function() {
+                console.log('Reload interfaces button clicked');
+                
+                const routerSelector = document.getElementById('tm-router-selector');
+                if (!routerSelector || !routerSelector.value) {
+                    alert('Please select a router first!');
+                    return;
+                }
+                
+                // Set current router from selector
+                const selectedOption = routerSelector.options[routerSelector.selectedIndex];
+                currentRouter = {
+                    id: selectedOption.value,
+                    hostname: selectedOption.dataset.hostname,
+                    host: selectedOption.dataset.host
+                };
+                
+                console.log('Loading interfaces for router:', currentRouter);
+                loadInterfaces();
+            });
+        }
+        
+        if (routerSelector) {
+            console.log('Router selector found, setting up event listener');
+            setupRouterSelectorEvent(routerSelector);
+        } else {
+            console.error('Router selector not found!');
+            // Fallback: try to find router selector with multiple delays
+            setTimeout(() => {
+                const fallbackRouterSelector = document.getElementById('tm-router-selector');
+                if (fallbackRouterSelector) {
+                    console.log('Found router selector with fallback method (500ms)');
+                    setupRouterSelectorEvent(fallbackRouterSelector);
+                }
+            }, 500);
+            
+            setTimeout(() => {
+                const fallbackRouterSelector = document.getElementById('tm-router-selector');
+                if (fallbackRouterSelector) {
+                    console.log('Found router selector with fallback method (1500ms)');
+                    setupRouterSelectorEvent(fallbackRouterSelector);
+                }
+            }, 1500);
+            
+            setTimeout(() => {
+                const fallbackRouterSelector = document.getElementById('tm-router-selector');
+                if (fallbackRouterSelector) {
+                    console.log('Found router selector with fallback method (3000ms)');
+                    setupRouterSelectorEvent(fallbackRouterSelector);
+                }
+            }, 3000);
+        }
+        
+        if (interfaceSelector) {
+            console.log('Interface selector found, setting up event listener');
+            interfaceSelector.addEventListener('change', function() {
+                const oldInterface = currentInterface;
+                currentInterface = this.value;
+                
+                console.log('Interface changed from', oldInterface, 'to', currentInterface);
+                
+                // If interface changed and we were in live mode, restart live collection
+                if (oldInterface !== currentInterface && isLiveMode && currentInterface) {
+                    disableLiveMode();
+                    enableLiveMode();
+                }
+                
+                updateLoadButton();
+                
+                if (currentInterface) {
+                    updateStatus(`Selected interface: ${currentInterface} on ${currentRouter?.hostname || 'Unknown Router'}`);
+                    loadTrafficGraph();
+                } else {
+                    disableLiveMode(); // Stop live mode if no interface selected
+                    updateStatus(currentRouter ? `Selected router: ${currentRouter.hostname}` : 'Select router and interface to start monitoring');
+                    hideGraphAndStats();
+                }
+            });
+        }
+        
+        if (loadGraphBtn) {
+            loadGraphBtn.addEventListener('click', function() {
+                if (currentRouter && currentInterface) {
+                    loadTrafficGraph();
+                }
+            });
+        }
+        
+        if (refreshBtn) {
+            refreshBtn.addEventListener('click', function() {
+                if (currentRouter && currentInterface) {
+                    loadTrafficGraph();
+                }
+            });
+        }
+        
+        if (autoRefreshBtn) {
+            autoRefreshBtn.addEventListener('click', function() {
+                toggleAutoRefresh();
+            });
+        }
+        
+        // Time range change handler
+        const timeRangeSelector = document.getElementById('tm-time-range');
+        if (timeRangeSelector) {
+            timeRangeSelector.addEventListener('change', function() {
+                const timeRange = this.value;
+                
+                if (timeRange === 'live') {
+                    enableLiveMode();
+                } else {
+                    disableLiveMode();
+                }
+                
+                // Auto load graph when time range changes
+                if (currentRouter && currentInterface) {
+                    loadTrafficGraph();
+                }
+            });
+        }
+    }
+    
+    async function loadInterfaces() {
+        console.log('loadInterfaces() called for router:', currentRouter);
+        
+        if (!currentRouter) {
+            console.log('No current router selected');
+            return;
+        }
+        
+        const interfaceSelector = document.getElementById('tm-interface-selector');
+        if (!interfaceSelector) {
+            console.error('Interface selector not found!');
+            return;
+        }
+        
+        console.log('Setting interface selector to loading state');
+        interfaceSelector.innerHTML = '<option value="">🔄 Loading interfaces...</option>';
+        
+        // Also update the load interfaces button to show loading
+        const loadInterfacesBtn = document.getElementById('tm-load-interfaces-btn');
+        if (loadInterfacesBtn) {
+            loadInterfacesBtn.disabled = true;
+            loadInterfacesBtn.textContent = '⏳';
+        }
+        
+        // Set a maximum timeout for the entire operation
+        const timeoutPromise = new Promise((_, reject) => {
+            setTimeout(() => reject(new Error('Loading timeout after 15 seconds')), 15000);
+        });
+        
+        try {
+            updateStatus('Loading interfaces...');
+            console.log('Loading interfaces for router:', currentRouter.id);
+            
+            const timestamp = new Date().getTime();
+            const url = `/api/traffic/routers/${currentRouter.id}/interfaces?t=${timestamp}`;
+            console.log('Fetching from URL:', url);
+            
+            const fetchPromise = fetch(url);
+            
+            // Race between fetch and timeout
+            const response = await Promise.race([fetchPromise, timeoutPromise]);
+            console.log('Received response:', response.status, response.statusText);
+            
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+            }
+            
+            const data = await response.json();
+            console.log('Response data:', data);
+            const interfaces = data.interfaces || [];
+            
+            console.log(`Successfully loaded ${interfaces.length} interfaces`);
+            
+            // Clear and populate interface selector
+            interfaceSelector.innerHTML = '<option value="">Select Interface...</option>';
+            
+            interfaces.forEach((iface, index) => {
+                try {
+                    const option = document.createElement('option');
+                    option.value = iface.name || iface;
+                    option.textContent = iface.display_name || iface.name || iface;
+                    interfaceSelector.appendChild(option);
+                    console.log(`Added interface ${index}: ${option.value} - ${option.textContent}`);
+                } catch (e) {
+                    console.error(`Error processing interface ${index}:`, e);
+                }
+            });
+            
+            console.log('Interface selector enabled with', interfaceSelector.options.length, 'options');
+            updateStatus(`Loaded ${interfaces.length} interfaces. Select an interface to view traffic.`);
+            
+            // Re-enable load interfaces button
+            const loadInterfacesBtn = document.getElementById('tm-load-interfaces-btn');
+            if (loadInterfacesBtn) {
+                loadInterfacesBtn.disabled = false;
+                loadInterfacesBtn.textContent = '📡';
+            }
+            
+        } catch (error) {
+            console.error('Error in loadInterfaces():', error);
+            console.error('Error details:', {
+                message: error.message,
+                stack: error.stack,
+                routerId: currentRouter?.id,
+                url: `/api/traffic/routers/${currentRouter?.id}/interfaces`
+            });
+            
+            // Use fallback interfaces on any error
+            console.log('Using fallback interfaces due to error');
+            const fallbackInterfaces = [
+                {name: 'ether2-WAN indihome', display_name: '🟢 ether2-WAN indihome'},
+                {name: 'ether3-LAN bmp tambun', display_name: '🟢 ether3-LAN bmp tambun'},
+                {name: 'bridge1', display_name: '🟢 bridge1 (bridge)'},
+                {name: 'l2tp-outToCBR', display_name: '🟢 l2tp-outToCBR (l2tp-out)'},
+                {name: 'l2tp-outToJkt', display_name: '🟢 l2tp-outToJkt (l2tp-out)'}
+            ];
+            
+            console.log('Loading fallback interfaces for BMP-Tambun...');
+            interfaceSelector.innerHTML = '<option value="">Select Interface...</option>';
+            
+            fallbackInterfaces.forEach((iface, index) => {
+                const option = document.createElement('option');
+                option.value = iface.name;
+                option.textContent = iface.display_name;
+                interfaceSelector.appendChild(option);
+                console.log(`Added fallback interface ${index}: ${option.value} - ${option.textContent}`);
+            });
+            
+            updateStatus(`Error: ${error.message}. Using fallback interfaces.`);
+            
+            // Re-enable load interfaces button
+            const loadInterfacesBtn = document.getElementById('tm-load-interfaces-btn');
+            if (loadInterfacesBtn) {
+                loadInterfacesBtn.disabled = false;
+                loadInterfacesBtn.textContent = '📡';
+            }
+        }
+        
+        console.log('loadInterfaces() completed');
+    }
+    
+    function updateLoadButton() {
+        const loadBtn = document.getElementById('tm-load-graph-btn');
+        const refreshBtn = document.getElementById('tm-refresh-btn');
+        
+        const enabled = currentRouter && currentInterface;
+        
+        if (loadBtn) {
+            loadBtn.disabled = !enabled;
+        }
+        
+        if (refreshBtn) {
+            refreshBtn.disabled = !enabled;
+        }
+    }
+    
+    function updateStatus(message) {
+        const statusEl = document.getElementById('tm-status');
+        if (statusEl) {
+            statusEl.textContent = message;
+        }
+    }
+    
+    function showLoading() {
+        document.getElementById('tm-loading')?.classList.remove('hidden');
+        document.getElementById('tm-placeholder')?.classList.add('hidden');
+        document.getElementById('tm-graph-container')?.classList.add('hidden');
+        document.getElementById('tm-current-stats')?.classList.add('hidden');
+    }
+    
+    function hideLoading() {
+        document.getElementById('tm-loading')?.classList.add('hidden');
+    }
+    
+    function showGraph() {
+        hideLoading();
+        document.getElementById('tm-placeholder')?.classList.add('hidden');
+        document.getElementById('tm-graph-container')?.classList.remove('hidden');
+        document.getElementById('tm-current-stats')?.classList.remove('hidden');
+    }
+    
+    function hideGraphAndStats() {
+        document.getElementById('tm-graph-container')?.classList.add('hidden');
+        document.getElementById('tm-current-stats')?.classList.add('hidden');
+        document.getElementById('tm-placeholder')?.classList.remove('hidden');
+        hideLoading();
+    }
+    
+    async function loadTrafficGraph() {
+        if (!currentRouter || !currentInterface) {
+            console.error('Router or interface not selected');
+            return;
+        }
+        
+        const timeRange = document.getElementById('tm-time-range')?.value || '24';
+        
+        // Handle live mode
+        if (timeRange === 'live') {
+            showGraph();
+            
+            // Initialize empty chart for live mode
+            const emptyData = [];
+            renderTrafficChart(emptyData, true); // true = isLiveMode
+            
+            // Start live data collection
+            startLiveDataCollection();
+            
+            updateStatus('🔴 Live traffic monitoring started. Data will appear in real-time.');
+            return;
+        }
+        
+        // Handle historical data
+        disableLiveMode(); // Make sure live mode is off
+        showLoading();
+        updateStatus('Loading historical traffic data...');
+        
+        try {
+            // Update graph title
+            const graphTitle = document.getElementById('tm-graph-title');
+            if (graphTitle) {
+                graphTitle.textContent = `${currentRouter.hostname} - ${currentInterface}`;
+            }
+            
+            // Fetch traffic data
+            const response = await fetch(`/api/traffic/data?router_id=${currentRouter.id}&interface=${encodeURIComponent(currentInterface)}&hours=${timeRange}`);
+            
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+            
+            const result = await response.json();
+            
+            if (result.success) {
+                renderTrafficChart(result.data, false); // false = not live mode
+                
+                // Use latest data point for current stats if no live stats available
+                const currentStats = result.current_stats || (result.data && result.data.length > 0 ? result.data[result.data.length - 1] : null);
+                const isLive = result.current_stats ? true : false;
+                
+                updateCurrentStats(currentStats, isLive);
+                
+                showGraph();
+                updateStatus(`Loaded ${result.data.length} data points for ${currentInterface}`);
+            } else {
+                throw new Error(result.message || 'Failed to load traffic data');
+            }
+            
+        } catch (error) {
+            console.error('Error loading traffic data:', error);
+            hideLoading();
+            updateStatus(`Error: ${error.message}`);
+        }
+    }
+    
+    function renderTrafficChart(data, isLiveMode = false) {
+        const ctx = document.getElementById('traffic-chart');
+        if (!ctx) {
+            console.error('Chart canvas not found');
+            return;
+        }
+        
+        // Destroy existing chart
+        if (trafficChart) {
+            trafficChart.destroy();
+        }
+        
+        let labels = [];
+        let rxData = [];
+        let txData = [];
+        
+        if (isLiveMode) {
+            // For live mode, start with empty data
+            labels = ['Starting...'];
+            rxData = [0];
+            txData = [0];
+        } else {
+            // Prepare chart data for historical mode
+            labels = data.map(item => {
+                const date = new Date(item.recorded_at);
+                return date.toLocaleTimeString('en-US', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    hour12: false
+                });
+            });
+            
+            rxData = data.map(item => (item.rx_rate || 0) / 1024 / 1024 * 8); // Convert to Mbps
+            txData = data.map(item => (item.tx_rate || 0) / 1024 / 1024 * 8); // Convert to Mbps
+        }
+        
+        // Create chart with different settings for live mode
+        trafficChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'RX (Download)',
+                    data: rxData,
+                    borderColor: '#3B82F6',
+                    backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                    borderWidth: isLiveMode ? 2 : 3,
+                    fill: false,
+                    tension: isLiveMode ? 0.3 : 0.1,
+                    pointRadius: isLiveMode ? 0 : 3,
+                    pointHoverRadius: 6
+                }, {
+                    label: 'TX (Upload)',
+                    data: txData,
+                    borderColor: '#10B981',
+                    backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                    borderWidth: isLiveMode ? 2 : 3,
+                    fill: false,
+                    tension: isLiveMode ? 0.3 : 0.1,
+                    pointRadius: isLiveMode ? 0 : 3,
+                    pointHoverRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: {
+                    duration: isLiveMode ? 0 : 1000 // No animation for live mode
+                },
+                plugins: {
+                    legend: {
+                        display: false // Disable built-in legend, we use custom HTML legend
+                    }
+                },
+                scales: {
+                    x: {
+                        title: {
+                            display: true,
+                            text: isLiveMode ? 'Time (Live)' : 'Time'
+                        },
+                        ticks: {
+                            maxTicksLimit: isLiveMode ? 10 : 20
+                        }
+                    },
+                    y: {
+                        title: {
+                            display: true,
+                            text: 'Traffic Rate (Mbps)'
+                        },
+                        beginAtZero: true,
+                        min: 0
+                    }
+                },
+                elements: {
+                    point: {
+                        radius: isLiveMode ? 0 : 2,
+                        hoverRadius: 6
+                    }
+                }
+            }
+        });
+    }
+    
+    function updateCurrentStats(stats, isLive = false) {
+        // Update data type indicator
+        const dataTypeEl = document.getElementById('tm-data-type');
+        if (dataTypeEl) {
+            if (isLive) {
+                dataTypeEl.textContent = '🟢 Live Data';
+                dataTypeEl.className = 'text-xs text-green-600';
+            } else {
+                dataTypeEl.textContent = '📊 Latest Historical Data';
+                dataTypeEl.className = 'text-xs text-blue-600';
+            }
+        }
+        
+        if (!stats) {
+            // Set default values if no stats available
+            document.getElementById('tm-rx-rate').textContent = '0.00 Mbps';
+            document.getElementById('tm-rx-total').textContent = 'Total: 0.00 B';
+            document.getElementById('tm-rx-packets').textContent = '0';
+            
+            document.getElementById('tm-tx-rate').textContent = '0.00 Mbps';
+            document.getElementById('tm-tx-total').textContent = 'Total: 0.00 B';
+            document.getElementById('tm-tx-packets').textContent = '0';
+            return;
+        }
+        
+        // Convert rate from bps to Mbps (rate might be null for historical data)
+        const rxRateMbps = stats.rx_rate ? (stats.rx_rate / 1024 / 1024 * 8) : 0;
+        const txRateMbps = stats.tx_rate ? (stats.tx_rate / 1024 / 1024 * 8) : 0;
+        
+        // Update RX stats
+        document.getElementById('tm-rx-rate').textContent = `${rxRateMbps.toFixed(2)} Mbps`;
+        document.getElementById('tm-rx-total').textContent = `Total: ${formatBytes(stats.rx_bytes || 0)}`;
+        document.getElementById('tm-rx-packets').textContent = formatNumber(stats.rx_packets || 0);
+        
+        // Update TX stats
+        document.getElementById('tm-tx-rate').textContent = `${txRateMbps.toFixed(2)} Mbps`;
+        document.getElementById('tm-tx-total').textContent = `Total: ${formatBytes(stats.tx_bytes || 0)}`;
+        document.getElementById('tm-tx-packets').textContent = formatNumber(stats.tx_packets || 0);
+    }
+    
+    function enableLiveMode() {
+        isLiveMode = true;
+        liveDataBuffer = [];
+        
+        // Update UI to show live mode
+        updateStatus('🔴 Live Mode: Real-time traffic monitoring active');
+        
+        // Hide manual refresh button in live mode
+        const refreshBtn = document.getElementById('tm-refresh-btn');
+        if (refreshBtn) {
+            refreshBtn.style.display = 'none';
+        }
+        
+        // Start live data collection
+        if (currentRouter && currentInterface) {
+            startLiveDataCollection();
+        }
+    }
+    
+    function disableLiveMode() {
+        isLiveMode = false;
+        
+        // Stop live data collection
+        if (liveUpdateInterval) {
+            clearInterval(liveUpdateInterval);
+            liveUpdateInterval = null;
+        }
+        
+        // Show manual refresh button
+        const refreshBtn = document.getElementById('tm-refresh-btn');
+        if (refreshBtn) {
+            refreshBtn.style.display = 'inline-block';
+        }
+        
+        updateStatus('Historical mode: Select time range to view past data');
+    }
+    
+    function startLiveDataCollection() {
+        // Clear any existing interval
+        if (liveUpdateInterval) {
+            clearInterval(liveUpdateInterval);
+        }
+        
+        // Start collecting live data every 2 seconds
+        liveUpdateInterval = setInterval(async () => {
+            if (!currentRouter || !currentInterface || !isLiveMode) {
+                clearInterval(liveUpdateInterval);
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/api/traffic/live/${currentRouter.id}/${encodeURIComponent(currentInterface)}`);
+                
+                if (response.ok) {
+                    const liveData = await response.json();
+                    
+                    if (liveData.success) {
+                        addLiveDataPoint(liveData.data);
+                        updateLiveChart();
+                        updateCurrentStats(liveData.data, true);
+                    }
+                }
+            } catch (error) {
+                console.error('Live data collection error:', error);
+            }
+        }, 2000); // Update every 2 seconds
+    }
+    
+    function addLiveDataPoint(data) {
+        const now = new Date();
+        const dataPoint = {
+            ...data,
+            recorded_at: now.toISOString(),
+            timestamp: now.getTime()
+        };
+        
+        liveDataBuffer.push(dataPoint);
+        
+        // Keep only last N data points
+        if (liveDataBuffer.length > maxLiveDataPoints) {
+            liveDataBuffer.shift();
+        }
+    }
+    
+    function updateLiveChart() {
+        if (!trafficChart || liveDataBuffer.length === 0) return;
+        
+        // Prepare data for chart
+        const labels = liveDataBuffer.map(item => {
+            const date = new Date(item.recorded_at);
+            return date.toLocaleTimeString('en-US', {
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: false
+            });
+        });
+        
+        const rxData = liveDataBuffer.map(item => (item.rx_rate || 0) / 1024 / 1024 * 8);
+        const txData = liveDataBuffer.map(item => (item.tx_rate || 0) / 1024 / 1024 * 8);
+        
+        // Update chart data
+        trafficChart.data.labels = labels;
+        trafficChart.data.datasets[0].data = rxData;
+        trafficChart.data.datasets[1].data = txData;
+        
+        // Update chart
+        trafficChart.update('none'); // No animation for smooth live updates
+    }
+    
+    function toggleAutoRefresh() {
+        const btn = document.getElementById('tm-auto-refresh-btn');
+        if (!btn) {
+            return;
+        }
+        
+        if (isAutoRefresh) {
+            // Stop auto refresh
+            if (autoRefreshInterval) {
+                clearInterval(autoRefreshInterval);
+                autoRefreshInterval = null;
+            }
+            isAutoRefresh = false;
+            btn.textContent = '⏱️ Live Mode (OFF)';
+            btn.classList.remove('bg-green-500', 'hover:bg-green-700');
+            btn.classList.add('bg-yellow-500', 'hover:bg-yellow-700');
+        } else if (currentRouter && currentInterface) {
+            // Start auto refresh
+            autoRefreshInterval = setInterval(() => {
+                loadTrafficGraph();
+            }, 30000); // Refresh every 30 seconds
+            
+            isAutoRefresh = true;
+            btn.textContent = '⏱️ Live Mode (ON)';
+            btn.classList.remove('bg-yellow-500', 'hover:bg-yellow-700');
+            btn.classList.add('bg-green-500', 'hover:bg-green-700');
+        }
+    }
+    
+    // Utility functions
+    function formatBytes(bytes) {
+        const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+        let size = bytes;
+        let unitIndex = 0;
+        
+        while (size >= 1024 && unitIndex < units.length - 1) {
+            size /= 1024;
+            unitIndex++;
+        }
+        
+        return `${size.toFixed(2)} ${units[unitIndex]}`;
+    }
+    
+    function formatRate(bps) {
+        const units = ['bps', 'Kbps', 'Mbps', 'Gbps'];
+        let rate = bps;
+        let unitIndex = 0;
+        
+        while (rate >= 1000 && unitIndex < units.length - 1) {
+            rate /= 1000;
+            unitIndex++;
+        }
+        
+        return `${rate.toFixed(2)} ${units[unitIndex]}`;
+    }
+    
+    function formatNumber(num) {
+        return new Intl.NumberFormat().format(num);
+    }
+    </script>
+    @endpush
+
+    @push('styles')
+    <style>
+        /* Ensure chart container has proper layout */
+        #tm-traffic-chart {
+            display: block !important;
+        }
+        
+        /* Custom legend styling */
+        .custom-legend {
+            border-top: 1px solid #f3f4f6;
+            padding-top: 12px;
+            margin-top: 16px;
+        }
+    </style>
+    @endpush
+</x-filament-widgets::widget>

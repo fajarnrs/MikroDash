@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Traffic Monitor Test</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        .container { max-width: 800px; margin: 0 auto; }
+        .chart-container { height: 400px; margin: 20px 0; }
+        button { margin: 5px; padding: 10px; background: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        #status { margin: 10px 0; padding: 10px; background: #f8f9fa; border-radius: 5px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Traffic Monitor Debug Test</h1>
+        
+        <div>
+            <button onclick="testApiData()">Test API Data</button>
+            <button onclick="testChart()">Test Chart</button>
+            <button onclick="testTransform()">Test Data Transform</button>
+        </div>
+
+        <div id="status">Status: Ready</div>
+
+        <div class="chart-container">
+            <canvas id="traffic-chart"></canvas>
+        </div>
+    </div>
+
+    <script>
+        let trafficChart = null;
+
+        // Test API data fetch
+        async function testApiData() {
+            const status = document.getElementById('status');
+            status.innerHTML = 'Testing API...';
+            
+            try {
+                const response = await fetch('/api/traffic/data?router_id=4&interface=ether1-WAN%20fat%2011D&period=hour');
+                const data = await response.json();
+                
+                status.innerHTML = `✅ API Success: Got ${data.data ? data.data.length : 0} data points`;
+                console.log('API Data:', data);
+            } catch (error) {
+                status.innerHTML = `❌ API Error: ${error.message}`;
+                console.error('API Error:', error);
+            }
+        }
+
+        // Transform API data to Chart.js format
+        function transformApiData(apiData) {
+            if (!apiData.success || !apiData.data) {
+                return { labels: [], incoming: [], outgoing: [] };
+            }
+
+            const data = apiData.data;
+            const labels = [];
+            const incoming = [];
+            const outgoing = [];
+
+            data.forEach(point => {
+                // Format timestamp for labels
+                const timestamp = new Date(point.recorded_at); 
+                labels.push(timestamp.toLocaleTimeString('en-US', { 
+                    hour12: false, 
+                    hour: '2-digit', 
+                    minute: '2-digit' 
+                }));
+
+                // Convert bytes per second to Mbps
+                const rxMbps = (point.rx_rate * 8) / (1024 * 1024);
+                const txMbps = (point.tx_rate * 8) / (1024 * 1024);
+
+                incoming.push(rxMbps);
+                outgoing.push(txMbps);
+            });
+
+            return { labels, incoming, outgoing };
+        }
+
+        // Test data transformation
+        async function testTransform() {
+            const status = document.getElementById('status');
+            status.innerHTML = 'Testing data transformation...';
+            
+            try {
+                const response = await fetch('/api/traffic/data?router_id=4&interface=ether1-WAN%20fat%2011D&period=hour');
+                const apiData = await response.json();
+                
+                const chartData = transformApiData(apiData);
+                
+                status.innerHTML = `✅ Transform Success: ${chartData.labels.length} labels, max incoming: ${Math.max(...chartData.incoming).toFixed(2)} Mbps`;
+                console.log('Transformed Data:', chartData);
+                
+                return chartData;
+            } catch (error) {
+                status.innerHTML = `❌ Transform Error: ${error.message}`;
+                console.error('Transform Error:', error);
+            }
+        }
+
+        // Test chart creation
+        async function testChart() {
+            const status = document.getElementById('status');
+            status.innerHTML = 'Testing chart creation...';
+            
+            try {
+                const chartData = await testTransform();
+                
+                if (!chartData) return;
+
+                const ctx = document.getElementById('traffic-chart');
+                
+                if (trafficChart) {
+                    trafficChart.destroy();
+                }
+
+                trafficChart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: chartData.labels,
+                        datasets: [{
+                            label: 'Incoming (Mbps)',
+                            data: chartData.incoming,
+                            borderColor: 'rgb(34, 197, 94)',
+                            backgroundColor: 'rgba(34, 197, 94, 0.1)',
+                            tension: 0.4
+                        }, {
+                            label: 'Outgoing (Mbps)',
+                            data: chartData.outgoing,
+                            borderColor: 'rgb(239, 68, 68)',
+                            backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                            tension: 0.4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                title: {
+                                    display: true,
+                                    text: 'Bandwidth (Mbps)'
+                                }
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                display: true
+                            }
+                        }
+                    }
+                });
+                
+                status.innerHTML = '✅ Chart created successfully!';
+            } catch (error) {
+                status.innerHTML = `❌ Chart Error: ${error.message}`;
+                console.error('Chart Error:', error);
+            }
+        }
+    </script>
+</body>
+</html>

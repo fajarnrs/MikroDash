@@ -1,0 +1,366 @@
+# MikroDash - Git Ignore File
+
+# ===============================
+# Laravel Frontend
+# ===============================
+
+# Laravel specific
+/frontend/vendor/
+/frontend/node_modules/
+/frontend/public/hot
+/frontend/public/storage
+/frontend/storage/*.key
+/frontend/.env
+/frontend/.env.backup
+/frontend/.env.production
+/frontend/.phpunit.result.cache
+/frontend/Homestead.json
+/frontend/Homestead.yaml
+/frontend/auth.json
+/frontend/npm-debug.log
+/frontend/yarn-error.log
+/frontend/.fleet
+/frontend/.idea
+/frontend/.vscode
+
+# Laravel logs and cache
+/frontend/storage/logs/*.log
+/frontend/storage/framework/cache/data/*
+/frontend/storage/framework/sessions/*
+/frontend/storage/framework/views/*
+/frontend/bootstrap/cache/*.php
+
+# Mix build files
+/frontend/public/js/
+/frontend/public/css/
+/frontend/public/mix-manifest.json
+
+# Filament specific
+/frontend/public/css/filament/
+/frontend/public/js/filament/
+
+# ===============================
+# Go Backend
+# ===============================
+
+# Go binaries
+/backend/mikrodash-api
+/backend/*.exe
+/backend/*.exe~
+/backend/*.dll
+/backend/*.so
+/backend/*.dylib
+
+# Go test binary, built with `go test -c`
+/backend/*.test
+
+# Go coverage files
+/backend/*.out
+/backend/coverage.html
+
+# Go workspace
+/backend/go.work
+/backend/go.work.sum
+
+# Vendor directory (if using go mod vendor)
+/backend/vendor/
+
+# ===============================
+# Python Scripts
+# ===============================
+
+# Python virtual environment
+/scripts/venv/
+/scripts/.venv/
+/scripts/env/
+/scripts/.env/
+
+# Python cache
+/scripts/__pycache__/
+/scripts/*.py[cod]
+/scripts/*$py.class
+/scripts/*.so
+/scripts/.Python
+/scripts/pip-log.txt
+/scripts/pip-delete-this-directory.txt
+
+# Distribution / packaging
+/scripts/.Python
+/scripts/build/
+/scripts/develop-eggs/
+/scripts/dist/
+/scripts/downloads/
+/scripts/eggs/
+/scripts/.eggs/
+/scripts/lib/
+/scripts/lib64/
+/scripts/parts/
+/scripts/sdist/
+/scripts/var/
+/scripts/wheels/
+/scripts/*.egg-info/
+/scripts/.installed.cfg
+/scripts/*.egg
+
+# PyInstaller
+/scripts/*.manifest
+/scripts/*.spec
+
+# Installer logs
+/scripts/pip-log.txt
+/scripts/pip-delete-this-directory.txt
+
+# Unit test / coverage reports
+/scripts/htmlcov/
+/scripts/.tox/
+/scripts/.coverage
+/scripts/.coverage.*
+/scripts/.cache
+/scripts/nosetests.xml
+/scripts/coverage.xml
+/scripts/*.cover
+/scripts/.hypothesis/
+/scripts/.pytest_cache/
+
+# ===============================
+# Configuration & Secrets
+# ===============================
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# Configuration backups
+*.conf.bak
+*.config.bak
+
+# SSL certificates and keys
+*.pem
+*.key
+*.crt
+*.csr
+*.p12
+*.pfx
+
+# SSH keys
+id_rsa
+id_rsa.pub
+id_ed25519
+id_ed25519.pub
+
+# ===============================
+# Backup Files & Data
+# ===============================
+
+# MikroTik backup files
+*.backup
+*.rsc
+
+# Backup directories
+/backups/
+/backup-data/
+/storage/backups/
+
+# Temporary backup files
+/tmp/backup_*
+/tmp/mikrotik_*
+
+# ===============================
+# Logs & Runtime
+# ===============================
+
+# Application logs
+*.log
+logs/
+*.log.*
+/var/log/mikrodash*
+
+# System logs
+syslog
+kern.log
+auth.log
+
+# PID files
+*.pid
+
+# Runtime directories
+/run/
+/var/run/mikrodash*
+
+# ===============================
+# Development & Editor
+# ===============================
+
+# IDEs
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# JetBrains
+*.iml
+*.ipr
+*.iws
+
+# Visual Studio Code
+.vscode/
+*.code-workspace
+
+# Sublime Text
+*.sublime-project
+*.sublime-workspace
+
+# Vim
+*.swp
+*.swo
+*.tmp
+
+# Emacs
+*~
+\#*\#
+/.emacs.desktop
+/.emacs.desktop.lock
+*.elc
+auto-save-list
+tramp
+
+# ===============================
+# Package Managers
+# ===============================
+
+# Composer (PHP)
+/frontend/composer.phar
+/frontend/composer.lock.bak
+
+# NPM/Yarn (Node.js)
+/frontend/package-lock.json.bak
+/frontend/yarn.lock.bak
+
+# Go modules
+/backend/go.sum.bak
+
+# Pip (Python)
+/scripts/requirements.txt.bak
+
+# ===============================
+# System & OS
+# ===============================
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon?
+._*
+.DocumentRevisions-V100
+.fseventsd
+.Spotlight-V100
+.TemporaryItems
+.Trashes
+.VolumeIcon.icns
+.com.apple.timemachine.donotpresent
+
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+*.tmp
+*.temp
+Desktop.ini
+$RECYCLE.BIN/
+*.cab
+*.msi
+*.msix
+*.msm
+*.msp
+*.lnk
+
+# Linux
+*~
+.fuse_hidden*
+.directory
+.Trash-*
+.nfs*
+
+# ===============================
+# Deployment & Infrastructure
+# ===============================
+
+# Docker
+.dockerignore
+Dockerfile.bak
+docker-compose.override.yml
+
+# Vagrant
+.vagrant/
+
+# Terraform
+*.tfstate
+*.tfstate.*
+.terraform/
+.terraform.lock.hcl
+
+# Ansible
+*.retry
+
+# Deployment scripts
+deploy.sh.bak
+install.sh.bak
+
+# Service files
+*.service.bak
+
+# ===============================
+# Testing & Quality
+# ===============================
+
+# Test results
+/test-results/
+/coverage/
+phpunit.xml.bak
+.phpunit.result.cache.bak
+
+# Performance testing
+/benchmark-results/
+
+# Security scans
+/security-reports/
+
+# ===============================
+# Documentation
+# ===============================
+
+# Temporary documentation files
+*.md.bak
+*.md.tmp
+
+# Generated documentation
+/docs/generated/
+/docs/api/
+
+# ===============================
+# Custom Exclusions
+# ===============================
+
+# Local development overrides
+local.conf
+local.env
+dev.conf
+
+# Personal notes and TODO files
+TODO.md
+NOTES.md
+personal-*
+
+# Backup of this file
+.gitignore.bak

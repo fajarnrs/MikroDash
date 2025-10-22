@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MikroTik Widget Debug</title>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .debug-section { margin: 20px 0; padding: 15px; border: 1px solid #ddd; }
+        .success { color: green; }
+        .error { color: red; }
+    </style>
+</head>
+<body>
+    <h1>MikroTik Widget Debug Test</h1>
+    
+    <div class="debug-section">
+        <h3>1. Test API Endpoints</h3>
+        <div id="api-results">
+            <p>Testing APIs...</p>
+        </div>
+    </div>
+    
+    <div class="debug-section">
+        <h3>2. Router Selection Test</h3>
+        <select id="router-selector">
+            <option value="">Loading routers...</option>
+        </select>
+        <div id="router-info"></div>
+    </div>
+    
+    <div class="debug-section">
+        <h3>3. Interface Test</h3>
+        <select id="interface-selector" disabled>
+            <option value="">Select router first</option>
+        </select>
+    </div>
+    
+    <div class="debug-section">
+        <h3>4. Graph Display Test</h3>
+        <div id="graph-container" style="border: 2px dashed #ccc; min-height: 300px; text-align: center; padding: 20px;">
+            <p>Graph will appear here</p>
+        </div>
+    </div>
+    
+    <div class="debug-section">
+        <h3>5. Cached Graphs Test</h3>
+        <div id="cached-graphs">
+            <p>Loading cached graphs...</p>
+        </div>
+    </div>
+
+    <script>
+        console.log('Debug script starting...');
+        
+        // Test API endpoints
+        function testAPIs() {
+            console.log('Testing API endpoints...');
+            
+            // Test routers API
+            $.get('/api/traffic/routers')
+                .done(function(data) {
+                    console.log('Routers API success:', data);
+                    $('#api-results').append('<p class="success">✅ Routers API: ' + data.length + ' routers found</p>');
+                    
+                    // Populate router selector
+                    const selector = $('#router-selector');
+                    selector.empty().append('<option value="">Select Router...</option>');
+                    data.forEach(router => {
+                        selector.append(`<option value="${router.host}" data-id="${router.id}">${router.hostname} (${router.host})</option>`);
+                    });
+                })
+                .fail(function(xhr) {
+                    console.error('Routers API failed:', xhr);
+                    $('#api-results').append('<p class="error">❌ Routers API failed: ' + xhr.status + '</p>');
+                });
+            
+            // Test cached graphs API
+            $.get('/api/mikrotik/cached-graphs')
+                .done(function(data) {
+                    console.log('Cached graphs API success:', data);
+                    $('#api-results').append('<p class="success">✅ Cached Graphs API: ' + data.graphs.length + ' graphs found</p>');
+                    
+                    // Display cached graphs
+                    const container = $('#cached-graphs');
+                    container.empty();
+                    if (data.graphs.length > 0) {
+                        data.graphs.forEach(graph => {
+                            container.append(`
+                                <div style="margin: 10px 0; padding: 10px; border: 1px solid #eee;">
+                                    <strong>${graph.router.hostname}</strong> - ${graph.interface_name}<br>
+                                    <small>Captured: ${graph.captured_at}</small><br>
+                                    <img src="/storage/${graph.image_path}" style="max-width: 300px; margin-top: 10px;" 
+                                         onerror="this.src='data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzAwIiBoZWlnaHQ9IjIwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMzAwIiBoZWlnaHQ9IjIwMCIgZmlsbD0iI2Y1ZjVmNSIvPjx0ZXh0IHg9IjE1MCIgeT0iMTAwIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMTQiIGZpbGw9IiM5OTkiPkltYWdlIG5vdCBmb3VuZDwvdGV4dD48L3N2Zz4='; this.style.border='1px solid red';" />
+                                </div>
+                            `);
+                        });
+                    } else {
+                        container.append('<p>No cached graphs found</p>');
+                    }
+                })
+                .fail(function(xhr) {
+                    console.error('Cached graphs API failed:', xhr);
+                    $('#api-results').append('<p class="error">❌ Cached Graphs API failed: ' + xhr.status + '</p>');
+                });
+        }
+        
+        // Router selection handler
+        $('#router-selector').change(function() {
+            const routerId = $(this).find('option:selected').data('id');
+            const routerHost = $(this).val();
+            const routerName = $(this).find('option:selected').text();
+            
+            console.log('Router selected:', {routerId, routerHost, routerName});
+            
+            if (routerId) {
+                $('#router-info').html(`<p><strong>Selected:</strong> ${routerName} (ID: ${routerId})</p>`);
+                
+                // Test interface loading
+                $.get(`/api/mikrotik/routers/${routerId}/graph-interfaces`)
+                    .done(function(data) {
+                        console.log('Interfaces loaded:', data);
+                        $('#router-info').append('<p class="success">✅ Interfaces loaded successfully</p>');
+                        
+                        const interfaceSelector = $('#interface-selector');
+                        interfaceSelector.prop('disabled', false).empty().append('<option value="">Select Interface...</option>');
+                        
+                        if (data.interfaces && data.interfaces.length > 0) {
+                            data.interfaces.forEach(iface => {
+                                interfaceSelector.append(`<option value="${iface}">${iface}</option>`);
+                            });
+                        }
+                    })
+                    .fail(function(xhr) {
+                        console.error('Interface loading failed:', xhr);
+                        $('#router-info').append('<p class="error">❌ Failed to load interfaces: ' + xhr.responseText + '</p>');
+                    });
+            } else {
+                $('#router-info').empty();
+                $('#interface-selector').prop('disabled', true).empty().append('<option value="">Select router first</option>');
+            }
+        });
+        
+        // Interface selection handler
+        $('#interface-selector').change(function() {
+            const interfaceName = $(this).val();
+            const routerId = $('#router-selector').find('option:selected').data('id');
+            
+            if (interfaceName && routerId) {
+                console.log('Interface selected:', interfaceName);
+                
+                const encodedInterface = btoa(interfaceName);
+                const graphUrl = `/api/mikrotik/routers/${routerId}/graph/${encodedInterface}`;
+                
+                $('#graph-container').html(`
+                    <p>Loading graph for interface: <strong>${interfaceName}</strong></p>
+                    <img src="${graphUrl}" style="max-width: 100%;" 
+                         onload="console.log('Graph loaded successfully')" 
+                         onerror="this.src='data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNTAwIiBoZWlnaHQ9IjMwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iNTAwIiBoZWlnaHQ9IjMwMCIgZmlsbD0iI2Y1ZjVmNSIvPjx0ZXh0IHg9IjI1MCIgeT0iMTUwIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMTYiIGZpbGw9IiM5OTkiPkZhaWxlZCB0byBsb2FkIGdyYXBoPC90ZXh0Pjx0ZXh0IHg9IjI1MCIgeT0iMTcwIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMTIiIGZpbGw9IiM5OTkiPkNoZWNrIGNvbnNvbGUgZm9yIGVycm9yczwvdGV4dD48L3N2Zz4='; console.error('Graph failed to load');" />
+                `);
+            }
+        });
+        
+        // Start tests when page loads
+        $(document).ready(function() {
+            console.log('Page ready, starting tests...');
+            testAPIs();
+        });
+    </script>
+</body>
+</html>

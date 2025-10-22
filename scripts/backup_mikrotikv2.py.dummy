@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+
+import sys
+import os
+import json
+import requests
+from datetime import datetime
+from pathlib import Path
+
+def backup_router(router_id):
+    try:
+        # Get router info from Laravel API
+        api_url = f"http://localhost/api/router/{router_id}"
+        response = requests.get(api_url)
+        
+        if response.status_code != 200:
+            # Fallback: get router info from database directly
+            # For now, we'll use mock data
+            router_data = get_router_fallback(router_id)
+        else:
+            router_data = response.json()
+        
+        if not router_data:
+            print(f"[backup] Router {router_id} not found")
+            return False
+            
+        # Create backup directory
+        today = datetime.now().strftime("%Y-%m-%d")
+        backup_dir = Path(f"/mnt/Backup-Mikrotik/{today}")
+        backup_dir.mkdir(parents=True, exist_ok=True)
+        
+        # Try to set directory permissions, ignore if fails
+        try:
+            os.chmod(backup_dir, 0o775)
+        except (PermissionError, OSError):
+            pass
+        
+        # Generate backup filename (match expected format from Laravel)
+        hostname = router_data.get('hostname', f'router-{router_id}')
+        host_ip = router_data.get('host', '192.168.1.1')
+        # Convert IP format: 192.168.92.102 -> 92.102
+        ip_parts = host_ip.split('.')
+        if len(ip_parts) >= 4:
+            short_ip = f"{ip_parts[2]}.{ip_parts[3]}"
+        else:
+            short_ip = host_ip.replace('.', '_')
+        filename = f"{hostname}_{short_ip}.backup"
+        backup_path = backup_dir / filename
+        
+        # For now, create a dummy backup file
+        # In production, this would connect to MikroTik and generate real backup
+        backup_content = f"""# MikroTik Backup File
+# Generated: {datetime.now().isoformat()}
+# Router: {hostname} ({router_data.get('host')})
+# This is a dummy backup file for testing purposes
+/system identity
+set name={hostname}
+
+# Add more backup content here...
+"""
+        
+        # Write backup file
+        with open(backup_path, 'w') as f:
+            f.write(backup_content)
+            
+        # Set proper permissions and ownership
+        os.chmod(backup_path, 0o644)
+        
+        # Try to change ownership to www-data if running as root
+        try:
+            import pwd
+            import grp
+            www_data_uid = pwd.getpwnam('www-data').pw_uid
+            www_data_gid = grp.getgrnam('www-data').gr_gid
+            os.chown(backup_path, www_data_uid, www_data_gid)
+        except (PermissionError, KeyError):
+            # If we can't change ownership, that's ok
+            pass
+        
+        print(f"[backup] Backup created: {backup_path}")
+        return True
+        
+    except Exception as e:
+        print(f"[backup] Error: {str(e)}")
+        return False
+
+def get_router_fallback(router_id):
+    """Fallback router data when API is not available"""
+    routers = {
+        "4": {"hostname": "BGP-Springhill-LT11A", "host": "192.168.92.102"},
+        "5": {"hostname": "BGP-Springhill-LT11D", "host": "192.168.91.102"},
+        "6": {"hostname": "GIAS-MikroTik-test", "host": "192.168.88.1"}
+    }
+    return routers.get(str(router_id))
+
+def main():
+    if len(sys.argv) < 2:
+        print("[backup] Usage: backup_mikrotikv2.py <router_id>")
+        sys.exit(1)
+        
+    router_id = sys.argv[1]
+    print(f"[backup] starting {router_id} ...")
+    
+    success = backup_router(router_id)
+    
+    if success:
+        print("[backup] done.")
+        sys.exit(0)
+    else:
+        print("[backup] failed.")
+        sys.exit(1)
+
+if __name__ == "__main__":
+    main()

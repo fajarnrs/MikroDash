@@ -1,0 +1,9 @@
+# Add this to your crontab (crontab -e)
+# Live traffic collection every 5 minutes
+*/5 * * * * cd /opt/mikro-dash/mikrodash-dashboard && php artisan traffic:schedule-live-collection >> /var/log/traffic-collection.log 2>&1
+
+# Queue worker for background processing (if using queue)
+* * * * * cd /opt/mikro-dash/mikrodash-dashboard && php artisan queue:work --stop-when-empty >> /var/log/queue-worker.log 2>&1
+
+# Clean old traffic data (keep 30 days)
+0 2 * * * cd /opt/mikro-dash/mikrodash-dashboard && php artisan traffic:cleanup --days=30

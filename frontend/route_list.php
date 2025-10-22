@@ -1,0 +1,1 @@
+<?php\nreturn collect(app('router')->getRoutes())->mapWithKeys(fn()=>[->getName()=>\get_class(->getAction('controller')??'closure')])->filter(fn(,)=>str_contains((string),'filament.resources.routers'))->all();

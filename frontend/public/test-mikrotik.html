@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>MikroTik Graph Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .test { margin: 20px 0; padding: 10px; border: 1px solid #ccc; }
+        iframe { border: 1px solid #ddd; }
+    </style>
+</head>
+<body>
+    <h1>MikroTik Graph Loading Test</h1>
+    
+    <div class="test">
+        <h2>Test 1: Direct URL Load</h2>
+        <p>Direct link to MikroTik graph page:</p>
+        <a href="http://103.113.52.51/graphs/iface/ether3%2DWAN%20biznet/?period=1" target="_blank">
+            Open MikroTik Graph (External)
+        </a>
+    </div>
+    
+    <div class="test">
+        <h2>Test 2: Iframe with No Sandbox</h2>
+        <iframe id="test-iframe-1" width="800" height="400" src="http://103.113.52.51/graphs/iface/ether3%2DWAN%20biznet/?period=1">
+        </iframe>
+    </div>
+    
+    <div class="test">
+        <h2>Test 3: Iframe with Limited Sandbox</h2>
+        <iframe id="test-iframe-2" width="800" height="400" 
+                src="http://103.113.52.51/graphs/iface/ether3%2DWAN%20biznet/?period=1"
+                sandbox="allow-same-origin allow-scripts">
+        </iframe>
+    </div>
+    
+    <div class="test">
+        <h2>Test 4: Image Load (Daily GIF)</h2>
+        <img id="test-img" src="http://103.113.52.51/graphs/iface/ether3%2DWAN%20biznet/daily.gif" 
+             alt="MikroTik Daily Graph" style="max-width: 800px;">
+    </div>
+    
+    <script>
+        // Test iframe loading events
+        document.getElementById('test-iframe-1').onload = function() {
+            console.log('Iframe 1 loaded successfully');
+        };
+        
+        document.getElementById('test-iframe-1').onerror = function() {
+            console.log('Iframe 1 failed to load');
+        };
+        
+        document.getElementById('test-iframe-2').onload = function() {
+            console.log('Iframe 2 (sandboxed) loaded successfully');
+        };
+        
+        document.getElementById('test-iframe-2').onerror = function() {
+            console.log('Iframe 2 (sandboxed) failed to load');
+        };
+        
+        document.getElementById('test-img').onload = function() {
+            console.log('Image loaded successfully');
+        };
+        
+        document.getElementById('test-img').onerror = function() {
+            console.log('Image failed to load');
+        };
+    </script>
+</body>
+</html>
